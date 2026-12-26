@@ -1,0 +1,11 @@
+node_modules
+dist
+dist-ssr
+.vite
+*.local
+.DS_Store
+_tools
+
+# narzedzia pomocnicze (nie trafiaja do repozytorium)
+_runner.mjs
+_testshim.mjs
