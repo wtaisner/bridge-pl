@@ -10,7 +10,7 @@ import {
 } from '../src/engine/auction';
 import { bidCandidates, openingCandidates, responseToOpening } from '../src/engine/bidding';
 import { botChooseCard, sampleDeal } from '../src/engine/ai';
-import { applyCall, applyPlay, botCall, botPlay, buildBotView, newGame, type GameState } from '../src/engine/game';
+import { applyCall, applyPlay, botCall, botPlay, buildBotView, continuePlay, newGame, type GameState } from '../src/engine/game';
 import { AuctionEntry, AuctionResult, CallOrBid, Card, Seat, Strain } from '../src/engine/types';
 
 /* ------------------------- pomocniki ------------------------- */
@@ -268,7 +268,11 @@ describe('bot - rozgrywka i probkowanie rozkladow', () => {
     }
     if (g.phase === 'play') {
       guard = 0;
-      while (g.phase === 'play' && guard++ < 60) {
+      while (g.phase === 'play' && guard++ < 90) {
+        if (g.awaitingNext) {
+          g = continuePlay(g);
+          continue;
+        }
         const res = botPlay(g, g.turn, 30);
         g = applyPlay(g, g.turn, res.card);
       }
@@ -276,5 +280,62 @@ describe('bot - rozgrywka i probkowanie rozkladow', () => {
     }
     expect(g.phase).toBe('scored');
     expect(g.score).not.toBeNull();
+  });
+});
+
+/* ------------------------- zatrzymanie po lewie ------------------------- */
+
+describe('zatrzymanie po czwartej karcie lewy', () => {
+  function inPlay(): GameState {
+    const g = newGame('S', 1, false, false);
+    return {
+      ...g,
+      phase: 'play',
+      auction: auctionOf('S', 3, 'NT'),
+      leader: 'W',
+      turn: 'W',
+      dummyRevealed: true,
+    };
+  }
+
+  it('po czwartej karcie lewa zostaje na stole i czeka na „Dalej”', () => {
+    let g = inPlay();
+    const seats: Seat[] = ['W', 'N', 'E', 'S'];
+    for (let i = 0; i < 4; i++) {
+      const seat = g.turn;
+      const legal = legalCards(g.hands[seat], g.trick.map((x) => x.card), g.auction!.strain);
+      g = applyPlay(g, seat, legal[0]);
+    }
+    expect(g.awaitingNext).toBe(true);
+    expect(g.trickReview).not.toBeNull();
+    expect(g.trickReview!.cards).toHaveLength(4);
+    expect(g.trick).toHaveLength(0);
+    // Lewa policzona, ale rozdanie jeszcze nie skończone
+    expect(g.tricksNS + g.tricksEW).toBe(1);
+    expect(g.phase).toBe('play');
+
+    const after = continuePlay(g);
+    expect(after.awaitingNext).toBe(false);
+    expect(after.trickReview).toBeNull();
+    expect(after.turn).toBe(g.trickReview!.winner);
+  });
+
+  it('continuePlay po ostatniej lewie kończy rozdanie i nalicza punkty', () => {
+    let g = inPlay();
+    let guard = 0;
+    while (guard++ < 200) {
+      if (g.awaitingNext) {
+        g = continuePlay(g);
+        if (g.phase === 'scored') break;
+        continue;
+      }
+      if (g.phase !== 'play') break;
+      const seat = g.turn;
+      const legal = legalCards(g.hands[seat], g.trick.map((x) => x.card), g.auction!.strain);
+      g = applyPlay(g, seat, legal[0]);
+    }
+    expect(g.phase).toBe('scored');
+    expect(g.score).not.toBeNull();
+    expect(g.tricksNS + g.tricksEW).toBe(13);
   });
 });

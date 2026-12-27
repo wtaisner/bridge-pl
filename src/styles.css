@@ -370,3 +370,89 @@ button { font-family: inherit; font-size: inherit; color: inherit; }
   .bid-btn { font-size: 18px; min-height: 40px; }
   .bidding-box__explain { font-size: 14px; min-height: 40px; }
 }
+
+/* ---------------- ekran startowy ---------------- */
+.start {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: radial-gradient(ellipse at 50% 40%, #1c6b45 0%, #10402b 55%, #07281a 100%);
+  padding: 24px;
+}
+.start__card {
+  background: rgba(6, 30, 20, 0.85);
+  border: 4px solid var(--gold);
+  border-radius: 24px;
+  padding: 34px 44px;
+  max-width: 820px;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.6);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+.start__title { margin: 0; font-size: 44px; color: var(--gold); letter-spacing: 0.5px; }
+.start__lead { margin: 0; font-size: 22px; line-height: 1.45; color: #eaf6ec; }
+.start__list {
+  margin: 0;
+  padding-left: 26px;
+  text-align: left;
+  font-size: 20px;
+  line-height: 1.6;
+  color: #d5e9d9;
+}
+.btn--huge {
+  font-size: 32px;
+  padding: 24px 56px;
+  min-height: 92px;
+  border-radius: 18px;
+  margin-top: 6px;
+}
+
+/* ---------------- obejrzenie zakończonej lewy ---------------- */
+.trick--review .trick__slot { opacity: 0.9; }
+.trick__slot--winner .card {
+  box-shadow: 0 0 0 5px var(--gold), 0 0 24px rgba(255, 210, 63, 0.85);
+  border-radius: 12px;
+}
+.trick__slot--winner::after {
+  content: "wygrywa";
+  position: absolute;
+  left: 50%;
+  bottom: -22px;
+  transform: translateX(-50%);
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--gold);
+  white-space: nowrap;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.8);
+}
+
+.review {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  transform: translateX(-50%);
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  background: rgba(6, 30, 20, 0.92);
+  border: 2px solid #3d7a56;
+  border-radius: 16px;
+  padding: 12px 20px;
+  box-shadow: var(--shadow);
+  max-width: 92%;
+}
+.review__text {
+  font-size: 20px;
+  font-weight: 700;
+  color: #eaf7ec;
+  text-align: center;
+  line-height: 1.35;
+}

@@ -53,6 +53,10 @@ export interface GameState {
   tricksEW: number;
   /** Zakończone lewy. */
   tricks: TrickRecord[];
+  /** Lewa właśnie zakończona – pokazywana, dopóki gracz nie kliknie „Dalej”. */
+  trickReview: TrickRecord | null;
+  /** Czekamy na potwierdzenie zakończonej lewy (żeby zdążyć ją zobaczyć). */
+  awaitingNext: boolean;
   /** Czy karty dziadka są wyłożone. */
   dummyRevealed: boolean;
   /** Wynik punktowy (po zakończeniu rozdania). */
@@ -89,6 +93,8 @@ export function newGame(dealer: Seat = 'N', dealNo = 1, vulNS = false, vulEW = f
     tricksNS: 0,
     tricksEW: 0,
     tricks: [],
+    trickReview: null,
+    awaitingNext: false,
     dummyRevealed: false,
     score: null,
     vulNS,
@@ -107,6 +113,7 @@ export function cloneState(s: GameState): GameState {
     entries: s.entries.slice(),
     trick: s.trick.slice(),
     tricks: s.tricks.slice(),
+    trickReview: s.trickReview ? { cards: s.trickReview.cards.slice(), winner: s.trickReview.winner } : null,
     auction: s.auction ? { ...s.auction, entries: s.auction.entries.slice() } : null,
     score: s.score ? { ...s.score } : null,
   };
@@ -184,19 +191,33 @@ export function applyPlay(state: GameState, seat: Seat, card: Card): GameState {
   if (next.trick.length === 4) {
     const cards = next.trick.map((t) => t.card);
     const winner = trickWinner(cards, next.auction!.strain, next.leader);
-    next.tricks.push({ cards: next.trick.slice(), winner });
+    const record: TrickRecord = { cards: next.trick.slice(), winner };
+    next.tricks.push(record);
     if (partnershipOf(winner) === 'NS') next.tricksNS++;
     else next.tricksEW++;
     next.trick = [];
     next.leader = winner;
     next.turn = winner;
-
-    if (next.hands.N.length === 0) {
-      return finishDeal(next);
-    }
-  } else {
-    next.turn = leftOf(seat);
+    // Lewa zostaje na stole (trickReview) i czeka na „Dalej”,
+    // żeby gracz zdążył zobaczyć ostatnią kartę i zwycięzcę.
+    next.trickReview = record;
+    next.awaitingNext = true;
+    return next;
   }
+  next.turn = leftOf(seat);
+  return next;
+}
+
+/**
+ * Zamyka obejrzaną lewę. Wywoływane po kliknięciu „Dalej”.
+ * Kończy rozdanie, gdy w rękach nie ma już kart.
+ */
+export function continuePlay(state: GameState): GameState {
+  if (!state.awaitingNext) return state;
+  const next = cloneState(state);
+  next.awaitingNext = false;
+  next.trickReview = null;
+  if (next.hands.N.length === 0) return finishDeal(next);
   return next;
 }
 
@@ -284,7 +305,9 @@ export function getHint(state: GameState, seat: Seat): { text: string; call?: Ca
     const ctx = { entries: state.entries, seat, hand: state.hands[seat] };
     const cands = bidCandidates(ctx);
     const best = cands[0];
-    return { call: best.call, text: `Sugerowana odzywka: ${bidText(best.call)} – ${best.explain}` };
+    const label = bidText(best.call);
+    const explain = best.explain.startsWith(label) ? best.explain : `${label} – ${best.explain}`;
+    return { call: best.call, text: `Sugerowana odzywka: ${explain}` };
   }
   if (state.phase === 'play') {
     const view = buildBotView(state, seat);

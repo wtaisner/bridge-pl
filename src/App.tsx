@@ -7,6 +7,7 @@ import {
   applyPlay,
   botCall,
   botPlay,
+  continuePlay,
   getHint,
   newGame,
   seatName,
@@ -15,11 +16,11 @@ import { explainCall } from './engine/bidding';
 import { getBridgeWorker } from './worker/client';
 import TopBar from './components/TopBar';
 import Table from './components/Table';
-import type { GhostTrick } from './components/Table';
 import BiddingBox from './components/BiddingBox';
 import AuctionPanel from './components/AuctionPanel';
 import ResultPanel from './components/ResultPanel';
 import LastTrickPanel from './components/LastTrickPanel';
+import StartScreen from './components/StartScreen';
 
 /** Ręce, które prowadzi senior: zawsze Południe (S), a przy kontrakcie NS także dziadek. */
 function humanSeats(state: GameState): Seat[] {
@@ -30,26 +31,42 @@ function humanSeats(state: GameState): Seat[] {
   return [];
 }
 
+/**
+ * Ręce, których karty senior widzi i w które klika:
+ * swoje (S), dziadek (kto nim jest) oraz każda ręka, którą prowadzi
+ * – np. gdy Południe jest dziadkiem, senior prowadzi karty Północy.
+ */
+function openSeats(state: GameState): Seat[] {
+  const seats = new Set<Seat>(['S', ...humanSeats(state)]);
+  if (state.dummyRevealed && state.auction && !state.auction.passed) {
+    seats.add(state.auction.dummy);
+  }
+  return [...seats];
+}
+
 export default function App() {
   const worker = useMemo(() => getBridgeWorker(), []);
   const [state, setState] = useState<GameState>(() => newGame('N', 1, false, false));
+  const [started, setStarted] = useState(false);
   const [undoStack, setUndoStack] = useState<GameState[]>([]);
   const [hint, setHint] = useState('');
   const [hintCall, setHintCall] = useState<CallOrBid | null>(null);
   const [suggested, setSuggested] = useState<Card | null>(null);
   const [thinking, setThinking] = useState<Seat | null>(null);
   const [hoverExplain, setHoverExplain] = useState('');
-  const [ghost, setGhost] = useState<GhostTrick | null>(null);
   const [showLast, setShowLast] = useState(false);
 
   const activeSeats = humanSeats(state);
   const activeKey = activeSeats.join('');
+  const open = openSeats(state);
 
   /* ---------------- pętla botów ---------------- */
-  const turnKey = `${state.dealNo}:${state.phase}:${state.entries.length}:${state.tricks.length}:${state.trick.length}:${state.turn}:${activeKey}`;
+  const turnKey = `${state.dealNo}:${state.phase}:${state.entries.length}:${state.tricks.length}:${state.trick.length}:${state.turn}:${activeKey}:${state.awaitingNext}`;
 
   useEffect(() => {
+    if (!started) return;
     if (state.phase === 'scored') return;
+    if (state.awaitingNext) return;
     if (activeSeats.includes(state.turn)) return;
 
     let cancelled = false;
@@ -70,7 +87,7 @@ export default function App() {
             }
             if (cancelled) return;
             const next = applyCall(snapshot, seat, res.call);
-            setUndoStack((st) => [...st, snapshot].slice(-24));
+            setUndoStack((st) => [...st, snapshot].slice(-40));
             setState(next);
           } else {
             let res: { card: Card; reason: string };
@@ -81,7 +98,7 @@ export default function App() {
             }
             if (cancelled) return;
             const next = applyPlay(snapshot, seat, res.card);
-            setUndoStack((st) => [...st, snapshot].slice(-24));
+            setUndoStack((st) => [...st, snapshot].slice(-40));
             setState(next);
           }
         } catch {
@@ -98,30 +115,14 @@ export default function App() {
       setThinking(null);
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [turnKey]);
-
-  /* ---------------- animacja zbierania lewy ---------------- */
-  const tricksCount = state.tricks.length;
-  const trickLen = state.trick.length;
-
-  useEffect(() => {
-    if (state.phase === 'play' && trickLen === 0 && tricksCount > 0) {
-      const last = state.tricks[tricksCount - 1];
-      setGhost({ cards: last.cards, winner: last.winner });
-      const t = window.setTimeout(() => setGhost(null), 560);
-      return () => window.clearTimeout(t);
-    }
-    setGhost(null);
-    return undefined;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tricksCount, trickLen, state.phase]);
+  }, [turnKey, started]);
 
   /* ---------------- ruch seniora ---------------- */
   const onCall = (call: CallOrBid) => {
     if (state.phase !== 'bidding' || state.turn !== 'S') return;
     try {
       const next = applyCall(state, 'S', call);
-      setUndoStack((st) => [...st, state].slice(-24));
+      setUndoStack((st) => [...st, state].slice(-40));
       setState(next);
       setHint('');
       setHintCall(null);
@@ -132,11 +133,12 @@ export default function App() {
   };
 
   const onPlay = (seat: Seat, card: Card) => {
-    if (state.phase !== 'play' || state.turn !== seat) return;
+    if (state.phase !== 'play' || state.awaitingNext) return;
+    if (state.turn !== seat) return;
     if (!activeSeats.includes(seat)) return;
     try {
       const next = applyPlay(state, seat, card);
-      setUndoStack((st) => [...st, state].slice(-24));
+      setUndoStack((st) => [...st, state].slice(-40));
       setState(next);
       setHint('');
       setSuggested(null);
@@ -145,16 +147,34 @@ export default function App() {
     }
   };
 
+  /** Zamknięcie obejrzanej lewy (przycisk „Dalej”). */
+  const onNextTrick = () => {
+    if (!state.awaitingNext) return;
+    const next = continuePlay(state);
+    setUndoStack((st) => [...st, state].slice(-40));
+    setState(next);
+    setHint('');
+    setSuggested(null);
+  };
+
   /* ---------------- cofanie ---------------- */
+  /**
+   * Cofa o jeden ruch w obrębie tej samej fazy (licytacja albo rozgrywka).
+   * Nigdy nie przeskakuje z rozgrywki do licytacji.
+   */
   const onUndo = () => {
     if (undoStack.length === 0) return;
     const stack = undoStack.slice();
+    const phase = state.phase;
     let target: GameState | null = null;
     let guard = 0;
     while (stack.length > 0 && guard++ < 12) {
       const s = stack.pop()!;
+      if (s.phase !== phase) break;
+      // Stany „obejrzyj lewę” pomijamy – wracamy od razu do zagrania karty.
+      if (s.awaitingNext) continue;
       target = s;
-      if (s.phase !== 'scored' && humanSeats(s).includes(s.turn)) break;
+      if (humanSeats(s).includes(s.turn)) break;
     }
     if (!target) return;
     setUndoStack(stack);
@@ -162,7 +182,6 @@ export default function App() {
     setHint('');
     setHintCall(null);
     setSuggested(null);
-    setGhost(null);
   };
 
   /* ---------------- nowe rozdanie ---------------- */
@@ -176,13 +195,24 @@ export default function App() {
     setHint('');
     setHintCall(null);
     setSuggested(null);
-    setGhost(null);
     setShowLast(false);
+  };
+
+  /* ---------------- start gry ---------------- */
+  const onStart = () => {
+    const g = newGame('N', 1, false, false);
+    setState(g);
+    setUndoStack([]);
+    setHint('');
+    setHintCall(null);
+    setSuggested(null);
+    setShowLast(false);
+    setStarted(true);
   };
 
   /* ---------------- podpowiedź ---------------- */
   const onHint = async () => {
-    if (state.phase === 'scored') return;
+    if (state.phase === 'scored' || state.awaitingNext) return;
     const seat = state.turn;
     if (!activeSeats.includes(seat)) {
       setHint(`Poczekaj – teraz ruch ma ${seatName(seat)}.`);
@@ -230,10 +260,12 @@ export default function App() {
       : `${contractText(auction)} – rozgrywa ${seatName(auction.declarer)}`
     : 'Licytacja trwa';
 
-  const subLine =
-    auction && !auction.passed
-      ? `Wistuje: ${seatName(auction.leader)} · Dziadek: ${seatName(auction.dummy)}`
-      : `Rozdaje: ${seatName(state.dealer)}`;
+  // Czytelnie: kto rozgrywa, kto wistuje i kto jest dziadkiem (z dopiskiem, czy to nasz dziadek).
+  const subLine = auction && !auction.passed
+    ? `Rozgrywa: ${seatName(auction.declarer)}${auction.declarer === 'S' ? ' (Ty)' : ''}` +
+      ` · Wistuje: ${seatName(auction.leader)}` +
+      ` · Dziadek: ${seatName(auction.dummy)}${nsDecl ? ' (Wasz – klikasz jego karty)' : ' (przeciwników)'}`
+    : `Rozdaje: ${seatName(state.dealer)}`;
 
   const metaLine =
     `Rozdanie ${state.dealNo} · Partia: ${state.vulNS ? 'My' : '–'}/${state.vulEW ? 'Oni' : '–'}` +
@@ -241,6 +273,12 @@ export default function App() {
 
   const message = thinking ? `${seatName(thinking)} myśli…` : state.message;
   const lastTrick = state.tricks.length > 0 ? state.tricks[state.tricks.length - 1] : null;
+
+  const review = state.awaitingNext && state.trickReview;
+  const reviewText = review
+    ? `Lewa wzięta przez: ${seatName(review.winner)} (${partnershipOf(review.winner) === 'NS' ? 'My' : 'Oni'}). ` +
+      `Stan: My ${state.tricksNS} : Oni ${state.tricksEW}.`
+    : '';
 
   return (
     <div className="app">
@@ -252,8 +290,8 @@ export default function App() {
         hint={hint}
         myLine={myLine}
         theirLine={theirLine}
-        canUndo={undoStack.length > 0}
-        hintDisabled={state.phase === 'scored' || !activeSeats.includes(state.turn)}
+        canUndo={undoStack.length > 0 && !state.awaitingNext}
+        hintDisabled={state.phase === 'scored' || state.awaitingNext || !activeSeats.includes(state.turn)}
         hasLastTrick={!!lastTrick}
         onHint={onHint}
         onUndo={onUndo}
@@ -263,9 +301,23 @@ export default function App() {
 
       <div className="main">
         <div className="table-wrap">
-          <Table state={state} activeSeats={activeSeats} suggested={suggested} ghost={ghost} onPlay={onPlay}>
+          <Table
+            state={state}
+            activeSeats={activeSeats}
+            openSeats={open}
+            suggested={suggested}
+            onPlay={onPlay}
+          >
             {state.phase === 'bidding' && state.turn !== 'S' && (
               <div className="waiting">Licytuje {seatName(state.turn)}…</div>
+            )}
+            {review && (
+              <div className="review">
+                <div className="review__text">{reviewText}</div>
+                <button className="btn btn--primary btn--big" onClick={onNextTrick}>
+                  Dalej
+                </button>
+              </div>
             )}
           </Table>
 
@@ -286,6 +338,8 @@ export default function App() {
           )}
         </div>
       </div>
+
+      {!started && <StartScreen onStart={onStart} />}
     </div>
   );
 }

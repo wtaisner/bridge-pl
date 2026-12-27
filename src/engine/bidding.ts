@@ -93,6 +93,14 @@ function suitCardsPl(suit: Suit, count: number): string {
   return `${count} ${suitNamePl(suit, count)}`;
 }
 
+const SUIT_NOM_PL: Record<Strain, string> = {
+  S: 'piki',
+  H: 'kiery',
+  D: 'kara',
+  C: 'trefle',
+  NT: 'bez atu',
+};
+
 function bidTextPl(level: number, strain: Strain): string {
   return `${level}${strain === 'NT' ? 'BA' : SUIT_SYMBOLS[strain]}`;
 }
@@ -560,8 +568,13 @@ export function explainCall(ctx: BidCtx, call: CallOrBid): string {
   const cands = bidCandidates(ctx);
   const found = cands.find((c) => callKey(c.call) === callKey(call));
   if (found) return found.explain;
-  // Opis ogólny
-  const name = call.strain === 'NT' ? 'bez atu' : suitNamePl(call.strain, 5);
+  // Opis ogólny (odzywka spoza systemu tej ręki)
+  const name = SUIT_NOM_PL[call.strain];
   const pts = hcp(ctx.hand);
-  return `Naturalna odzywka: ${name}, ${pts} PC w ręce.`;
+  const len = suitLengths(ctx.hand);
+  if (call.strain === 'NT') {
+    return `Naturalna odzywka: bez atu, ${pts} PC w ręce (ręka zrównoważona).`;
+  }
+  const n = len[call.strain as Suit];
+  return `Naturalna odzywka: ${name}, ${pts} PC w ręce (masz ${n} ${suitNamePl(call.strain as Suit, n)}).`;
 }

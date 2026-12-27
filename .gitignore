@@ -5,7 +5,3 @@ dist-ssr
 *.local
 .DS_Store
 _tools
-
-# narzedzia pomocnicze (nie trafiaja do repozytorium)
-_runner.mjs
-_testshim.mjs
