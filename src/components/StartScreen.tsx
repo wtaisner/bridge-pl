@@ -14,7 +14,7 @@ export default function StartScreen({ onStart }: StartScreenProps) {
         <ul className="start__list">
           <li>Licytujesz, klikając odzywkę w panelu po prawej.</li>
           <li>Karty zagrywasz, klikając je w swojej ręce.</li>
-          <li>Gdy kontrakt należy do Was, prowadzisz też karty dziadka (u góry stołu).</li>
+          <li>Gdy kontrakt należy do Was, prowadzisz obie ręce swojej pary (na dole i u góry stołu).</li>
           <li>Przycisk „Podpowiedź” podpowie odzywkę albo kartę.</li>
         </ul>
         <button className="btn btn--primary btn--huge" onClick={onStart} autoFocus>
