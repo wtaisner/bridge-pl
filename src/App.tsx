@@ -13,6 +13,7 @@ import {
   seatName,
 } from './engine/game';
 import { explainCall } from './engine/bidding';
+import { humanSeats } from './engine/visibility';
 import { getBridgeWorker } from './worker/client';
 import TopBar from './components/TopBar';
 import Table from './components/Table';
@@ -21,28 +22,6 @@ import AuctionPanel from './components/AuctionPanel';
 import ResultPanel from './components/ResultPanel';
 import LastTrickPanel from './components/LastTrickPanel';
 import StartScreen from './components/StartScreen';
-
-/** Ręce, które prowadzi senior: zawsze Południe (S), a przy kontrakcie NS także dziadek. */
-function humanSeats(state: GameState): Seat[] {
-  if (state.phase === 'bidding') return ['S'];
-  if (state.phase === 'play' && state.auction && !state.auction.passed) {
-    return partnershipOf(state.auction.declarer) === 'NS' ? ['S', 'N'] : ['S'];
-  }
-  return [];
-}
-
-/**
- * Ręce, których karty senior widzi i w które klika:
- * swoje (S), dziadek (kto nim jest) oraz każda ręka, którą prowadzi
- * – np. gdy Południe jest dziadkiem, senior prowadzi karty Północy.
- */
-function openSeats(state: GameState): Seat[] {
-  const seats = new Set<Seat>(['S', ...humanSeats(state)]);
-  if (state.dummyRevealed && state.auction && !state.auction.passed) {
-    seats.add(state.auction.dummy);
-  }
-  return [...seats];
-}
 
 export default function App() {
   const worker = useMemo(() => getBridgeWorker(), []);
@@ -58,7 +37,6 @@ export default function App() {
 
   const activeSeats = humanSeats(state);
   const activeKey = activeSeats.join('');
-  const open = openSeats(state);
 
   /* ---------------- pętla botów ---------------- */
   const turnKey = `${state.dealNo}:${state.phase}:${state.entries.length}:${state.tricks.length}:${state.trick.length}:${state.turn}:${activeKey}:${state.awaitingNext}`;
@@ -301,13 +279,7 @@ export default function App() {
 
       <div className="main">
         <div className="table-wrap">
-          <Table
-            state={state}
-            activeSeats={activeSeats}
-            openSeats={open}
-            suggested={suggested}
-            onPlay={onPlay}
-          >
+          <Table state={state} suggested={suggested} onPlay={onPlay}>
             {state.phase === 'bidding' && state.turn !== 'S' && (
               <div className="waiting">Licytuje {seatName(state.turn)}…</div>
             )}

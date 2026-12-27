@@ -26,10 +26,11 @@ export default function Hand({
   label,
   layout = 'row',
 }: HandProps) {
-  const playSet = playable ? new Set(playable) : null;
+  // Zakryta ręka nigdy nie jest klikalna – karty są odwrócone.
+  const playSet = faceDown || !playable ? null : new Set(playable);
 
   return (
-    <div className={`hand${active ? ' hand--active' : ''}`}>
+    <div className={`hand${active ? ' hand--active' : ''}${faceDown ? ' hand--down' : ''}`}>
       {label && (
         <div className="hand__label">
           {label}
@@ -48,7 +49,7 @@ export default function Hand({
               size={size}
               onClick={canPlay ? () => onPlay!(c) : undefined}
               dimmed={dimmed}
-              suggested={suggested === c}
+              suggested={!faceDown && suggested === c}
               style={layout === 'row' && i > 0 ? { marginLeft: -overlap } : undefined}
             />
           );

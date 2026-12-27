@@ -125,11 +125,17 @@ button { font-family: inherit; font-size: inherit; color: inherit; }
   position: absolute;
   inset: 0;
   display: grid;
-  grid-template-columns: 180px minmax(0, 1fr) 180px;
+  /* kolumny boczne kurczą się na wąskich ekranach, żeby ręka Południa miała miejsce */
+  grid-template-columns: clamp(72px, 12vw, 180px) minmax(0, 1fr) clamp(72px, 12vw, 180px);
   grid-template-rows: auto minmax(0, 1fr) auto;
   grid-template-areas: "n n n" "w c e" "s s s";
   background: radial-gradient(ellipse at 50% 45%, var(--felt-1) 0%, var(--felt-2) 55%, var(--felt-3) 100%);
+  overflow: hidden;
 }
+.table__n,
+.table__w,
+.table__e,
+.table__s { min-width: 0; min-height: 0; }
 .table__n { grid-area: n; display: flex; justify-content: center; padding: 10px 0 4px; }
 .table__w { grid-area: w; display: flex; justify-content: center; align-items: center; padding: 4px; }
 .table__c {
@@ -139,9 +145,15 @@ button { font-family: inherit; font-size: inherit; color: inherit; }
   align-items: center;
   justify-content: center;
   min-height: 0;
+  min-width: 0;
 }
 .table__e { grid-area: e; display: flex; justify-content: center; align-items: center; padding: 4px; }
 .table__s { grid-area: s; display: flex; justify-content: center; padding: 4px 0 10px; }
+
+/* Na wąskich oknach etykiety rąk się skracają, żeby nie rozpychały stołu */
+@media (max-width: 1100px) {
+  .hand__label { font-size: 13px; padding: 2px 6px; }
+}
 
 .hand {
   display: flex;
