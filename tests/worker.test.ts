@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { newGame, type GameState } from '../src/engine/game';
 
 /**
@@ -6,6 +6,12 @@ import { newGame, type GameState } from '../src/engine/game';
  * że odpowiada na botCall / botPlay / hint poprawnymi komunikatami.
  */
 describe('Web Worker: protokół', () => {
+  const prevSelf = (globalThis as any).self;
+
+  afterEach(() => {
+    if (prevSelf === undefined) delete (globalThis as any).self;
+    else (globalThis as any).self = prevSelf;
+  });
   it('odpowiada na botCall, botPlay i hint', async () => {
     const posted: any[] = [];
     const fakeSelf: any = {

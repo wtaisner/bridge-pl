@@ -216,10 +216,6 @@ export function responseToOpening(hand: Card[], partnerBid: Bid, partnerOpenedNT
 
   /* ---------- Odpowiedź na 1BA ---------- */
   if (partnerOpenedNT && strain === 'NT' && partnerBid.level === 1) {
-    const majors = (['S', 'H'] as Suit[]).filter((s) => len[s] >= 4);
-    if (pts >= 8 && majors.length > 0) {
-      c.push({ call: makeBid(2, 'C'), explain: `Stayman: pytanie o starszy 4-kartowy kolor (${majors.map((s) => suitCardsPl(s, len[s])).join(', ')}, ${pts} PC).` });
-    }
     for (const s of ['H', 'S'] as Suit[]) {
       if (len[s] >= 5) {
         const t = s === 'H' ? 'D' : 'H';
@@ -228,6 +224,10 @@ export function responseToOpening(hand: Card[], partnerBid: Bid, partnerOpenedNT
           explain: `Transfer (Jacoby) na ${suitNamePl(s, 5)}: partner musi zalicytować ${bidTextPl(2, s)}; ${suitCardsPl(s, len[s])}, ${pts} PC.`,
         });
       }
+    }
+    const majors = (['S', 'H'] as Suit[]).filter((s) => len[s] >= 4);
+    if (pts >= 8 && majors.length > 0) {
+      c.push({ call: makeBid(2, 'C'), explain: `Stayman: pytanie o starszy 4-kartowy kolor (${majors.map((s) => suitCardsPl(s, len[s])).join(', ')}, ${pts} PC).` });
     }
     if (pts >= 8 && pts <= 9) c.push({ call: makeBid(2, 'NT'), explain: `Inwit do 3 BA: zrównoważona ręka, 8–9 PC.` });
     if (pts >= 10) c.push({ call: makeBid(3, 'NT'), explain: `Końcówka: 3 BA, ${pts} PC bez starszego 5-kartowego.` });
@@ -238,10 +238,10 @@ export function responseToOpening(hand: Card[], partnerBid: Bid, partnerOpenedNT
 
   /* ---------- Odpowiedź na 2BA ---------- */
   if (strain === 'NT' && partnerBid.level === 2) {
-    if (pts >= 5) c.push({ call: makeBid(3, 'NT'), explain: `Końcówka 3 BA: ${pts} PC naprzeciw 20–21 PC partnera.` });
     if (pts >= 11 && (['S', 'H'] as Suit[]).some((s) => len[s] >= 4)) {
       c.push({ call: makeBid(3, 'C'), explain: `Stayman (3♣): pytanie o starszy 4-kartowy kolor, ${pts} PC.` });
     }
+    if (pts >= 5) c.push({ call: makeBid(3, 'NT'), explain: `Końcówka 3 BA: ${pts} PC naprzeciw 20–21 PC partnera.` });
     if (pts <= 4) c.push({ call: PASS, explain: `Pas – tylko ${pts} PC, brak szans na końcówkę.` });
     return c;
   }
@@ -285,7 +285,9 @@ export function responseToOpening(hand: Card[], partnerBid: Bid, partnerOpenedNT
   );
 
   // Poparcie partnera
-  if (support >= 5 && pts <= 9) c.push(raiseLevel(4, openedSuit, pts, support));
+  if (support >= 5 && pts <= 9 && (openedSuit === 'H' || openedSuit === 'S')) {
+    c.push(raiseLevel(4, openedSuit, pts, support));
+  }
   if (support >= 4 && pts >= 10 && pts <= 12) c.push(raiseLevel(3, openedSuit, pts, support));
   if (support >= 3 && pts >= 6 && pts <= 9) c.push(raiseLevel(2, openedSuit, pts, support));
   if (support >= 4 && pts >= 13) c.push(raiseLevel(4, openedSuit, pts, support));
@@ -332,8 +334,9 @@ export function responseToOpening(hand: Card[], partnerBid: Bid, partnerOpenedNT
   if (pts >= 16) {
     const s = SUIT_PRIORITY.find((x) => x !== strain && len[x] >= 5);
     if (s) {
+      const jumpLvl = bidRank(makeBid(1, s)) > bidRank(makeBid(1, openedSuit)) ? 2 : 3;
       c.push({
-        call: makeBid(2, s),
+        call: makeBid(jumpLvl as Bid['level'], s),
         explain: `Skok w nowy kolor: ${suitCardsPl(s, len[s])}, ${pts} PC (16+ PC, 5+ kart).`,
       });
     }
@@ -440,7 +443,7 @@ export function competitiveCandidates(ctx: BidCtx): Candidate[] {
     !partnerBid &&
     pts >= 12 &&
     unbid.length > 0 &&
-    unbid.every((s) => len[s] >= 3 || (s === 'S' || s === 'H' ? len[s] >= 3 : len[s] >= 3));
+    unbid.every((s) => len[s] >= 3);
   if (canTakeoutDouble && isLegalCall(entries, seat, { type: 'double' })) {
     c.push({
       call: { type: 'double' },
@@ -558,11 +561,7 @@ export function chooseCall(ctx: BidCtx): Candidate {
 export function explainCall(ctx: BidCtx, call: CallOrBid): string {
   if (call.type === 'pass') return 'Pas – rezygnacja z licytacji.';
   if (call.type === 'double') {
-    const lb = lastBid(ctx.entries);
-    const partnerBid = lb && lb.seat === partnerOf(ctx.seat);
-    return partnerBid
-      ? 'Rekontra – podwojenie punktów za kontrakt.'
-      : 'Kontra – propozycja kary dla przeciwników (lub wywołanie koloru).';
+    return 'Kontra – propozycja kary dla przeciwników (lub wywołanie koloru).';
   }
   if (call.type === 'redouble') return 'Rekontra – podwojenie punktów kontraktu partnera.';
   const cands = bidCandidates(ctx);

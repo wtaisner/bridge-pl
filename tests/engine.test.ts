@@ -214,6 +214,26 @@ describe('system licytacyjny SAYC', () => {
     expect(c[0].explain).toContain('Stayman');
   });
 
+  it('transfer Jacoby ma pierwszenstwo przed Staymanem po 1 BA z 5 kierami', () => {
+    const h = hand('KQ76.KJ543.Q6.85');
+    const c = responseToOpening(h, { type: 'bid', level: 1, strain: 'NT' }, true);
+    expect(c[0].call).toEqual({ type: 'bid', level: 2, strain: 'D' });
+    expect(c[0].explain).toContain('Transfer');
+  });
+
+  it('Stayman 3C po otwarciu 2 BA z 11+ PC i starsza czworka', () => {
+    const h = hand('AQ76.KJ54.Q63.85');
+    const c = responseToOpening(h, { type: 'bid', level: 2, strain: 'NT' }, true);
+    expect(c[0].call).toEqual({ type: 'bid', level: 3, strain: 'C' });
+    expect(c[0].explain).toContain('Stayman');
+  });
+
+  it('nie podnosi slabo do 4 trefli po otwarciu 1C', () => {
+    const h = hand('432.543.32.76543');
+    const c = responseToOpening(h, { type: 'bid', level: 1, strain: 'C' }, false);
+    expect(c[0].call).not.toEqual({ type: 'bid', level: 4, strain: 'C' });
+  });
+
   it('odpowiedz na otwarcie partnera przez bidCandidates', () => {
     const h = hand('Q76.K54.J63.K854');
     const cands = bidCandidates({ entries: [e('N', B(1, 'S'))], seat: 'S', hand: h });
@@ -624,14 +644,18 @@ describe('checklista: punktacja – pełny przegląd', () => {
     expect(scoreDeal(a(1, 'NT'), 8, nv).ns).toBe(120); // 40+50+30
   });
 
-  it('nadróbki z kontrą: podwojone', () => {
-    // 3♠ z kontrą, 10 lew: 180 + 300 (dograna) + 50 (za obrazę) + 60 (nadróbka 30×2) = 590
-    expect(scoreDeal(a(3, 'S', 1), 10, nv).ns).toBe(590);
+  it('nadróbki z kontrą: 100 bez partii / 200 po partii za lewę', () => {
+    // 3♠ z kontrą, 10 lew bez partii: 180 + 300 (dograna) + 50 (za obrazę) + 100 (nadróbka) = 630
+    expect(scoreDeal(a(3, 'S', 1), 10, nv).ns).toBe(630);
+    // 3♠ z kontrą, 10 lew po partii: 180 + 500 (dograna) + 50 (za obrazę) + 200 (nadróbka) = 930
+    expect(scoreDeal(a(3, 'S', 1), 10, v).ns).toBe(930);
   });
 
-  it('nadróbki z rekontrą: poczwórzone', () => {
-    // 3♠ z rekontrą, 10 lew: 360 + 300 + 100 + 120 = 880
-    expect(scoreDeal(a(3, 'S', 2), 10, nv).ns).toBe(880);
+  it('nadróbki z rekontrą: 200 bez partii / 400 po partii za lewę', () => {
+    // 3♠ z rekontrą, 10 lew bez partii: 360 + 300 + 100 + 200 = 960
+    expect(scoreDeal(a(3, 'S', 2), 10, nv).ns).toBe(960);
+    // 3♠ z rekontrą, 10 lew po partii: 360 + 500 + 100 + 400 = 1360
+    expect(scoreDeal(a(3, 'S', 2), 10, v).ns).toBe(1360);
   });
 
   it('wpadki bez kontry: 50 bez partii / 100 po partii za lewę', () => {

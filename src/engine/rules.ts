@@ -67,7 +67,7 @@ export function nextSeat(seat: Seat): Seat {
  * Sprawdza, czy zagranie karty jest poprawne w pełnym kontekście gry.
  */
 export function validatePlay(hand: Card[], trick: Card[], strain: Strain, card: Card): { ok: boolean; reason?: string } {
-  if (!hand.includes(card)) return { ok: false, reason: 'Nie masz tej karty w rące.' };
+  if (!hand.includes(card)) return { ok: false, reason: 'Nie masz tej karty w ręce.' };
   if (trick.length === 0) return { ok: true };
   const ledSuit = suitOf(trick[0]);
   const following = cardsOfSuit(hand, ledSuit);

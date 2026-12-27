@@ -397,6 +397,7 @@ export function botChooseCard(view: BotView, opts: BotOptions = {}): BotMove {
     if (deal.N.length === 0) break;
 
     for (const card of legal) {
+      if (samples > 0 && Date.now() - start >= timeLimit) break;
       // Zagraj kartę, potem rozegraj resztę
       const hands = cloneHands(deal);
       hands[view.seat] = hands[view.seat].filter((c) => c !== card);
@@ -419,7 +420,7 @@ export function botChooseCard(view: BotView, opts: BotOptions = {}): BotMove {
               tricksEW: view.tricksEW + (gain ? 0 : 1),
             },
             view.strain,
-            [...view.playedCards, ...view.trick, card],
+            [...view.playedCards, card],
           );
         }
       } else {
@@ -438,7 +439,7 @@ export function botChooseCard(view: BotView, opts: BotOptions = {}): BotMove {
               tricksEW: view.tricksEW,
             },
             view.strain,
-            [...view.playedCards, ...view.trick, card],
+            [...view.playedCards, card],
           );
         }
       }

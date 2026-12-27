@@ -64,11 +64,17 @@ export function scoreDeal(auction: AuctionResult, tricksTaken: number, opts: Sco
 
     // Nadwyżki
     if (diff > 0) {
-      const overValue =
-        strain === 'NT' ? 30 * diff : strain === 'H' || strain === 'S' ? 30 * diff : 20 * diff;
-      const over = overValue * mult;
+      let overPerTrick: number;
+      if (doubled === 1) {
+        overPerTrick = vulnerable ? 200 : 100;
+      } else if (doubled === 2) {
+        overPerTrick = vulnerable ? 400 : 200;
+      } else {
+        overPerTrick = strain === 'NT' || strain === 'H' || strain === 'S' ? 30 : 20;
+      }
+      const over = overPerTrick * diff;
       declarerScore += over;
-      parts.push(`Nadwyżki: ${diff} × ${overValue * mult / diff} = +${over} pkt`);
+      parts.push(`Nadwyżki: ${diff} × ${overPerTrick} = +${over} pkt`);
     }
 
     // Premie za kontrę / rekontrę (insult)
