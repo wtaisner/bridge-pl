@@ -50,6 +50,11 @@ const click = (target, element) => P.browser_click({ target, element });
 
 async function playDeal(maxSteps = 80) {
   const log = [];
+  // Fresh browser sessions show <StartScreen> first; dismiss it before reading game state.
+  const hasStart = parse(await P.browser_evaluate({
+    function: `() => [...document.querySelectorAll('button')].some(b => b.textContent.trim() === 'Zacznij grę')`
+  }));
+  if (hasStart === true) await click('button:has-text("Zacznij grę")', 'Zacznij grę');
   for (let step = 0; step < maxSteps; step++) {
     const s = await state();
     if (!s || !s.ready) { log.push({ step, stuck: 'not ready' }); break; }
