@@ -8,6 +8,12 @@ permissions:
   - action: playwright_browser_run_code_unsafe
     resource: "*"
     effect: deny
+  - action: shell
+    resource: "*"
+    effect: deny
+  - action: subagent
+    resource: "*"
+    effect: deny
   - action: edit
     resource: "*"
     effect: deny

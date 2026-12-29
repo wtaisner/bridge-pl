@@ -78,7 +78,7 @@ Konfiguracja znajduje się w repozytorium:
 - `opencode.jsonc` – serwer MCP `playwright` (`--browser=chromium`, `--headless`, `--isolated`,
   `--caps=testing,devtools`, `--snapshot-mode=none`, `--timeout-settle=200`) oraz blokada
   narzędzi `playwright_*` dla pozostałych agentów.
-- `.opencode/agents/bridge-qa.md` – subagent QA (tylko przeglądarka i odczyt kodu, bez edycji plików projektu).
+- `.opencode/agents/bridge-qa.md` – subagent QA (tylko przeglądarka i odczyt kodu, bez powłoki, edycji plików projektu ani uruchamiania subagentów).
 - `.opencode/skills/bridge-qa-play/` – skrócony scenariusz QA i helper `play-deal.js`
   (rozegranie całego rozdania w jednym skrypcie Code Mode z wykorzystaniem „Podpowiedzi”).
 - `.opencode/skills/bridge-qa-doctor/` – opcjonalny „tryb doktora”: wykrywa powtarzające się
