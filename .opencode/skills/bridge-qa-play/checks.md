@@ -13,7 +13,7 @@ Check these at the indicated phase; record expected vs actual plus `file:line` f
 4. **Scoring / end state**
    - Contract made/defeated, undertricks/overtricks, double/redouble multipliers, part-game/game/slam bonuses, session score tally; „Nowe rozdanie” resets undo/hint/last-trick state.
 5. **Reliability / a11y**
-   - No UI freeze during bot Web Worker calls; 0 console errors/warnings (except known missing `/favicon.ico`); Polish labels, large type, high contrast, accessible names on interactive elements, whitespace in hand labels.
+   - No UI freeze during bot Web Worker calls; 0 console errors/warnings; Polish labels, large type, high contrast, accessible names on interactive elements, whitespace in hand labels.
 
 ## Report format
 Per finding: steps to reproduce (hands + auction if relevant), expected vs actual, likely `file:line`, artifact path (trace/video/snapshot). Finish with deals completed and passed/failed/inconclusive counts.

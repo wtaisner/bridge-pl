@@ -19,7 +19,7 @@ Attempt at most **one** lightweight recovery per tooling/environment failure (re
 - MCP connection/startup errors, tool call errors, timeouts, parse failures from `play-deal.js`.
 - `stuck` entries in `deals[].log`, `hintFallback` entries, missing hint/suggested card, stale selectors or `e###` refs, unexpected `--snapshot-mode=none` response shapes.
 - Baseline drift: a healthy deal takes ~28 steps / ~88 MCP calls / ~46 s. Flag runs exceeding **2×** that (~56 steps or ~90 s per deal) as a tooling performance issue.
-- Console errors/warnings that originate from tooling or the dev server rather than the game (note known app `/favicon.ico` 404 under **app**, not tooling).
+- Console errors/warnings that originate from tooling or the dev server rather than the game (app errors such as any missing asset 404 belong under **app**, not tooling).
 
 ## Recurrence log
 At the start of the run, read `.agent-browser-output/doctor.jsonl` if present. After the run, append one JSON line per tooling/environment event (this path is the only file you may write):
