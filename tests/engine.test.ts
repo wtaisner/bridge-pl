@@ -522,10 +522,10 @@ describe('checklista: kontra i rekontra', () => {
     expect(canDouble([e('N', P)], 'E')).toBe(false);
   });
 
-  it('rekontra tylko po kontrze na kontrakt partnera', () => {
+  it('rekontra tylko po kontrze na kontrakt własnej pary', () => {
     const after = [e('N', B(1, 'S')), e('E', X)];
     expect(canRedouble(after, 'S')).toBe(true); // S jest partnerem licytującego N
-    expect(canRedouble(after, 'N')).toBe(false); // N sam zalicytował – nie rekontruje
+    expect(canRedouble(after, 'N')).toBe(true); // N sam zalicytował – też może rekontrować po kontrze przeciwnika
     expect(canRedouble(after, 'W')).toBe(false);
     expect(canRedouble(after, 'E')).toBe(false);
   });
