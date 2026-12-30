@@ -60,6 +60,58 @@ przekazuje jako `base`. Lokalnie (`npm run dev`) działa `base = '/'`.
 - `src/components/` – komponenty interfejsu (stół, karty SVG, panele).
 - `tests/` – testy jednostkowe (Vitest).
 
+## QA w przeglądarce (OpenCode + Playwright MCP)
+
+Projekt zawiera gotową konfigurację dla agenta QA, który rozegrywa rozdania w przeglądarce
+i sprawdza zachowanie gry od licytacji po punktację.
+
+### Konfiguracja jednorazowa
+
+Wymagany jest OpenCode v2 oraz Node.js 20+. Instalacja przeglądarki dla `@playwright/mcp@0.0.88`:
+
+```bash
+npx -y playwright@1.67.0-alpha-2026-12-17 install chromium
+```
+
+Konfiguracja znajduje się w repozytorium:
+
+- `opencode.jsonc` – serwer MCP `playwright` (`--browser=chromium`, `--headless`, `--isolated`,
+  `--caps=testing,devtools`, `--snapshot-mode=none`, `--timeout-settle=200`) oraz blokada
+  narzędzi `playwright_*` dla pozostałych agentów.
+- `.opencode/agents/bridge-qa.md` – subagent QA (tylko przeglądarka i odczyt kodu, bez powłoki, edycji plików projektu ani uruchamiania subagentów).
+- `.opencode/skills/bridge-qa-play/` – skrócony scenariusz QA i helper `play-deal.js`
+  (rozegranie całego rozdania w jednym skrypcie Code Mode z wykorzystaniem „Podpowiedzi”).
+- `.opencode/skills/bridge-qa-doctor/` – opcjonalny „tryb doktora”: wykrywa powtarzające się
+  problemy z narzędziami/MCP, próbuje jednej automatycznej naprawy i raportuje je obok wyników gry.
+
+### Uruchomienie
+
+```bash
+npm run dev            # http://localhost:5173
+opencode mcp list      # ✓ playwright  connected
+```
+
+Jeśli serwer pojawi się jako `pending`, w OpenCode użyj `/reload`.
+
+Następnie z głównego agenta:
+
+```text
+Użyj subagenta bridge-qa, aby rozegrać 2 rozdania na http://localhost:5173
+i zgłosić niezgodności z zasadami oraz błędy konsoli.
+```
+
+Wersja z diagnostyką narzędzi (doktor):
+
+```text
+Użyj bridge-qa w trybie doktora (@bridge-qa-doctor) dla 1 rozdania.
+```
+
+Zrzuty, ślady (trace/video), logi konsoli oraz `doctor.jsonl` trafiają do
+`.agent-browser-output/` (katalog ignorowany przez Git).
+
+> Uwaga: `@playwright/mcp` domyślnie szuka systemowego Chrome (`/opt/google/chrome/chrome`),
+> dlatego konfiguracja jawnie ustawia `--browser=chromium`, aby używać pobranej przeglądarki Playwright.
+
 ## Uwagi
 
 - Aplikacja nie wymaga serwera ani konta – wszystko działa lokalnie w przeglądarce.
