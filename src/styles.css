@@ -182,7 +182,7 @@ button { font-family: inherit; font-size: inherit; color: inherit; }
   font-size: 13px;
   padding: 3px 6px;
 }
-.hand__turn { color: var(--gold); margin-left: 8px; }
+.hand__turn { color: var(--gold); }
 .hand__cards { display: flex; align-items: flex-end; }
 .hand__cards--grid { display: grid; grid-template-columns: repeat(3, max-content); gap: 3px; }
 .hand--active {

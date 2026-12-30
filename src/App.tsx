@@ -178,13 +178,6 @@ export default function App() {
 
   /* ---------------- start gry ---------------- */
   const onStart = () => {
-    const g = newGame('N', 1, false, false);
-    setState(g);
-    setUndoStack([]);
-    setHint('');
-    setHintCall(null);
-    setSuggested(null);
-    setShowLast(false);
     setStarted(true);
   };
 
@@ -239,10 +232,18 @@ export default function App() {
     : 'Licytacja trwa';
 
   // Czytelnie: kto rozgrywa, kto wistuje i kto jest dziadkiem (z dopiskiem, czy to nasz dziadek).
+  const dummyNote =
+    auction && !auction.passed
+      ? auction.dummy === 'S'
+        ? ' (Ty)'
+        : nsDecl
+          ? ' (Wasz – klikasz jego karty)'
+          : ' (przeciwników)'
+      : '';
   const subLine = auction && !auction.passed
     ? `Rozgrywa: ${seatName(auction.declarer)}${auction.declarer === 'S' ? ' (Ty)' : ''}` +
       ` · Wistuje: ${seatName(auction.leader)}` +
-      ` · Dziadek: ${seatName(auction.dummy)}${nsDecl ? ' (Wasz – klikasz jego karty)' : ' (przeciwników)'}`
+      ` · Dziadek: ${seatName(auction.dummy)}${dummyNote}`
     : `Rozdaje: ${seatName(state.dealer)}`;
 
   const metaLine =
@@ -268,7 +269,7 @@ export default function App() {
         hint={hint}
         myLine={myLine}
         theirLine={theirLine}
-        canUndo={undoStack.length > 0 && !state.awaitingNext}
+        canUndo={undoStack.length > 0 && !state.awaitingNext && state.phase !== 'scored'}
         hintDisabled={state.phase === 'scored' || state.awaitingNext || !activeSeats.includes(state.turn)}
         hasLastTrick={!!lastTrick}
         onHint={onHint}

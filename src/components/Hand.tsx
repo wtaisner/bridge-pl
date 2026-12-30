@@ -34,7 +34,12 @@ export default function Hand({
       {label && (
         <div className="hand__label">
           {label}
-          {active && <span className="hand__turn">Twój ruch</span>}
+          {active && (
+            <>
+              {' · '}
+              <span className="hand__turn">Twój ruch</span>
+            </>
+          )}
         </div>
       )}
       <div className={layout === 'grid' ? 'hand__cards hand__cards--grid' : 'hand__cards'}>

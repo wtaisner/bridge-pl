@@ -8,6 +8,7 @@ import {
   SEATS,
   SUIT_SYMBOLS,
   partnerOf,
+  partnershipOf,
   leftOf,
 } from './types';
 
@@ -72,8 +73,7 @@ export function canDouble(entries: AuctionEntry[], seat: Seat): boolean {
 export function canRedouble(entries: AuctionEntry[], seat: Seat): boolean {
   const lb = lastBid(entries);
   if (!lb) return false;
-  const bidderIsPartner = lb.seat === partnerOf(seat);
-  if (!bidderIsPartner) return false;
+  if (partnershipOf(lb.seat) !== partnershipOf(seat)) return false;
   return isDoubled(entries);
 }
 

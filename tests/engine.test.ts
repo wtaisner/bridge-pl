@@ -155,10 +155,20 @@ describe('legalnosc odzywek i koniec licytacji', () => {
     expect(canDouble(after1S, 'S')).toBe(false);
   });
 
-  it('rekontra tylko po kontrze partnera', () => {
-    const afterDouble = [e('N', B(1, 'S')), e('E', X)];
-    expect(canRedouble(afterDouble, 'S')).toBe(true);
-    expect(canDouble(afterDouble, 'W')).toBe(false);
+  it('rekontra po kontrze przeciwnika (zarowno partner, jak i autor odzywki)', () => {
+    const afterPartnerBidDouble = [e('N', B(1, 'S')), e('E', X)];
+    expect(canRedouble(afterPartnerBidDouble, 'S')).toBe(true);
+    expect(canDouble(afterPartnerBidDouble, 'W')).toBe(false);
+
+    // F1: S otwiera 2S, W pas, N pas, E kontra -> S musi moc dac rekontre
+    const afterOwnBidDouble = [e('S', B(2, 'S')), e('W', P), e('N', P), e('E', X)];
+    expect(canRedouble(afterOwnBidDouble, 'S')).toBe(true);
+    expect(canDouble(afterOwnBidDouble, 'S')).toBe(false);
+
+    // Analogicznie dla N po N 1S - E pas - S pas - W kontra
+    const afterNorthBidDouble = [e('N', B(1, 'S')), e('E', P), e('S', P), e('W', X)];
+    expect(canRedouble(afterNorthBidDouble, 'N')).toBe(true);
+    expect(canRedouble(afterNorthBidDouble, 'E')).toBe(false);
   });
 
   it('licytacja konczy sie po trzech pasach po odzywce', () => {
